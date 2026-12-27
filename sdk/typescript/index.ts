@@ -31,7 +31,16 @@ export class Sellable {
     if (!response.ok) throw new Error("HTTP "+response.status);
     if (notify) return;
     const msg = await response.json();
-    if (msg.error || msg.id !== id || msg.result?.isError) throw new Error("Merchant request failed");
+    const fallback = "Merchant request failed";
+    if (msg?.id !== id) throw new Error(fallback);
+    if (msg.error || msg.result?.isError) {
+      const content = msg.result?.content;
+      const text = Array.isArray(content)
+        ? content.find(item => item?.type === "text" && typeof item.text === "string")?.text
+        : undefined;
+      const message = msg.error?.message ?? msg.result?.structuredContent?.error ?? text;
+      throw new Error(typeof message === "string" && message ? message : fallback);
+    }
     return msg.result;
   }
   async call<T>(name: string, args: object = {}): Promise<T> {

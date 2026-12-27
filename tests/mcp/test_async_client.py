@@ -52,6 +52,16 @@ def test_async_client_against_merchant(tmp_path):
         asyncio.run(run())
 
 
+def test_clients_preserve_unknown_order_message(tmp_path):
+    catalog = Path(__file__).resolve().parents[2] / "examples" / "shop.csv"
+    with service(str(tmp_path), "csv", str(catalog)) as (url, sync_client):
+        with pytest.raises(RuntimeError, match="unknown order nope"):
+            sync_client.call("get_order", order_id="nope")
+        client = AsyncClient(AGENT, url + "/mcp")
+        with pytest.raises(RuntimeError, match="unknown order nope"):
+            asyncio.run(client.call("get_order", order_id="nope"))
+
+
 def test_concurrent_requests_overlap_and_initialize_once():
     async def run():
         active = 0
